@@ -237,7 +237,15 @@ async function placeOrder(state, { symbol, side, qty }) {
     return { dry: true, filled: true, clientOrderId };
   }
   const accepted = await api('/v1/orders', { method: 'POST', body: JSON.stringify(body) });
-  const order = accepted.order || {};
+  let order = accepted.order || {};
+  // Fills land asynchronously (~1s after acceptance): poll the order
+  // until it reports filled or a terminal non-fill status, so the
+  // spread state machine never re-buys a leg that already filled.
+  for (let i = 0; i < 12 && Number(order.filled_qty || 0) === 0 && order.id; i += 1) {
+    if (['cancelled', 'canceled', 'rejected', 'expired'].includes(order.status)) break;
+    await new Promise((r) => setTimeout(r, 1500));
+    try { order = await api(`/v1/orders/${order.id}`); } catch { break; }
+  }
   const filled = Number(order.filled_qty || 0) > 0;
   if (filled) state.fills += 1;
   saveState(state);
@@ -273,6 +281,7 @@ async function openSpread(state, def, positions) {
     const wingQty = positions.get(st.symbols.wing)?.qty || 0;
     const shortQty = positions.get(st.symbols.short)?.qty || 0;
     if (wingQty > 0 && shortQty < 0) { st.stage = 'open'; saveState(state); return; }
+    if (wingQty > 0 && shortQty === 0 && st.stage === 'new') st.stage = 'wing-open';
     if (wingQty === 0 && st.stage === 'wing-open') st.stage = 'new';
   }
 
