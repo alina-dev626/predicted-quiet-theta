@@ -13,7 +13,7 @@
 //     2027-01-08, short strike ~7.5-9% out of the money, sized
 //     0.10 BTC / 2 ETH.
 //
-// Worst-case loss summed over every spread is ~5.6% of the $100k equity
+// Worst-case loss summed over every spread is ~6.5% of the $100k equity
 // (both sides of one underlying cannot max out at once); a single spread
 // risks at most ~0.9% of equity. The long wing is always bought before
 // the short leg is sold, and the short leg is bought back before the
@@ -69,6 +69,13 @@ export const CRYPTO_BOOK = [
   { id: 'btc-call', venue: 'deribit', coin: 'BTC', type: 'C', otm: 1.085, width: 3000, qty: '0.10', strikeStep: 1000 },
   { id: 'eth-put', venue: 'deribit', coin: 'ETH', type: 'P', otm: 0.93, width: 100, qty: '2', strikeStep: 50 },
   { id: 'eth-call', venue: 'deribit', coin: 'ETH', type: 'C', otm: 1.09, width: 100, qty: '2', strikeStep: 50 },
+  // Second, further-out layer on the January monthly expiry: slower
+  // decay, smaller credit, and a strike grid the first layer does not
+  // touch, so a sharp move cannot max out both layers at once.
+  { id: 'btc-put-far', venue: 'deribit', coin: 'BTC', type: 'P', otm: 0.88, width: 3000, qty: '0.10', strikeStep: 1000, expiry: '29JAN27' },
+  { id: 'btc-call-far', venue: 'deribit', coin: 'BTC', type: 'C', otm: 1.15, width: 3000, qty: '0.10', strikeStep: 1000, expiry: '29JAN27' },
+  { id: 'eth-put-far', venue: 'deribit', coin: 'ETH', type: 'P', otm: 0.89, width: 100, qty: '2', strikeStep: 50, expiry: '29JAN27' },
+  { id: 'eth-call-far', venue: 'deribit', coin: 'ETH', type: 'C', otm: 1.16, width: 100, qty: '2', strikeStep: 50, expiry: '29JAN27' },
 ];
 
 const API = (process.env.PREDICTED_API_URL || 'https://api.predicted.gg').replace(/\/+$/, '');
@@ -106,9 +113,10 @@ export function spreadSymbols(def, strikes) {
       wing: occSymbol(def.underlying, PARAMS.usExpiry, def.type, strikes.wing),
     };
   }
+  const expiry = def.expiry || PARAMS.cryptoExpiry;
   return {
-    short: deribitSymbol(def.coin, PARAMS.cryptoExpiry, def.type, strikes.short),
-    wing: deribitSymbol(def.coin, PARAMS.cryptoExpiry, def.type, strikes.wing),
+    short: deribitSymbol(def.coin, expiry, def.type, strikes.short),
+    wing: deribitSymbol(def.coin, expiry, def.type, strikes.wing),
   };
 }
 

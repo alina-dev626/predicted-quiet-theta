@@ -26,8 +26,9 @@ defined-risk credit spreads instead of buying lottery premium:
   closer to the money (3.5% / 3% / 2.5% ladder).
 - **Deribit crypto options** — BTC and ETH put + call credit spreads
   expiring 2027-01-08, short strike ~7.5-9% out of the money, sized
-  0.10 BTC / 2 ETH, entered around the clock as early as possible.
-- **Sizing** — worst-case loss summed over all ten spreads is ~5.6% of
+  0.10 BTC / 2 ETH, entered around the clock as early as possible,
+  plus a second further-out layer on the 2027-01-29 monthly expiry.
+- **Sizing** — worst-case loss summed over all fourteen spreads is ~6.5% of
   the $100,000 equity, and both sides of one underlying cannot max out
   at once; a single spread risks at most ~0.9% of equity.
 - **Never naked** — the long wing is bought before the short leg is
